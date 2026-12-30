@@ -36,10 +36,10 @@ async function start(){ await RAPIER.init(); const character=await Character.loa
   document.querySelector<HTMLElement>('#action-label')!.textContent=canUse?'BENUTZEN':nearCan?'AUFHEBEN':'ERKUNDEN';
   if(controls.action){
    if(nearCan){state.canState='carried';world.setCanVisible(false);save(state,level);messageUntil=now+2200;hint.innerHTML='<span>✦</span> Dose eingesammelt! Zur Feuertonne.';}
-   else if(canUse){state.canState='used';world.triggerBurst(now/1000);save(state,level);messageUntil=now+3200;hint.innerHTML='<span>✦</span> Die Flammen lodern auf!';}
+   else if(canUse){world.triggerBurst(now/1000);save(state,level);messageUntil=now+3200;hint.innerHTML='<span>✦</span> Die Flammen lodern auf!';}
    else if(state.canState==='carried'){messageUntil=now+1800;hint.innerHTML='<span>✦</span> Gehe zur Feuertonne';}
   }
-  if(now>messageUntil)hint.innerHTML=nearCan?'<span>✦</span> E / A oder ✦: Dose aufheben':canUse?'<span>✦</span> E / A oder ✦: Dose benutzen':state.canState==='carried'?'<span>✦</span> Dose im Gepäck · Zur Feuertonne':state.canState==='used'?'<span>✦</span> Erkunde Haus und Garage':'<span>✦</span> Finde die Dose bei der Garage';
+  if(now>messageUntil)hint.innerHTML=nearCan?'<span>✦</span> E / A oder ✦: Dose aufheben':canUse?'<span>✦</span> E / A oder ✦: Dose benutzen':state.canState==='carried'?'<span>✦</span> Dose im Gepäck · Zur Feuertonne':'<span>✦</span> Finde die Dose bei der Garage';
   if(now-saveAt>2000){save(state,level);saveAt=now;}requestAnimationFrame(frame);return;
  } const nearby=woodPositions.findIndex(([x,z],i)=>!state.collected.includes(i)&&Math.hypot(p.x-x,p.z-z)<1.5);
  const nearFire=Math.hypot(p.x-firePosition.x,p.z-firePosition.z)<1.8;

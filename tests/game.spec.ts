@@ -140,7 +140,7 @@ test('level selection switches worlds and preserves the forest quest', async ({b
  await context.close();
 });
 
-test('collecting and using the can at the barrel persists across reloads', async ({browser}) => {
+test('the collected can can be used repeatedly and persists across reloads', async ({browser}) => {
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  const page=await context.newPage();
  await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded-can')){localStorage.setItem('waldlicht-level','yard');localStorage.setItem('waldlicht-yard-v1',JSON.stringify({x:4.7,z:.4,collected:[],fireLit:false}));sessionStorage.setItem('seeded-can','1');}});
@@ -155,9 +155,21 @@ test('collecting and using the can at the barrel persists across reloads', async
  await expect(page.locator('#action-label')).toHaveText('BENUTZEN');
  await page.getByRole('button',{name:'Interagieren'}).tap();
  await expect(page.locator('#hint')).toContainText('Flammen lodern auf');
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v1')!).canState)).toBe('used');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v1')!).canState)).toBe('carried');
+ await page.waitForTimeout(3300);
+ await expect(page.locator('#hint')).toContainText('Dose benutzen');
+ await page.getByRole('button',{name:'Interagieren'}).tap();
+ await expect(page.locator('#hint')).toContainText('Flammen lodern auf');
  await page.reload();
- await expect(page.locator('#hint')).toContainText('Erkunde Haus und Garage');
- await expect(page.locator('#action-label')).toHaveText('ERKUNDEN');
+ await expect(page.locator('#hint')).toContainText('Dose benutzen');
+ await expect(page.locator('#action-label')).toHaveText('BENUTZEN');
  await context.close();
+});
+
+test('previously used can is reusable after loading', async ({page}) => {
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded-used')){localStorage.setItem('waldlicht-level','yard');localStorage.setItem('waldlicht-yard-v1',JSON.stringify({x:1.1,z:2.2,collected:[],fireLit:false,canState:'used'}));sessionStorage.setItem('seeded-used','1');}});
+ await page.goto('/threejs-rpg/');
+ await expect(page.locator('#hint')).toContainText('Dose benutzen');
+ await page.keyboard.press('KeyE');
+ await expect(page.locator('#hint')).toContainText('Flammen lodern auf');
 });
