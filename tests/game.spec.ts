@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
-test('loads, moves, and persists progress', async ({page})=>{ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/threejs-rpg/');await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();await page.waitForTimeout(2200);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v1')!));await page.keyboard.down('KeyW');await page.waitForTimeout(800);await page.keyboard.up('KeyW');await page.waitForTimeout(2200);const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v1')!));expect(Math.hypot(after.x-before.x,after.z-before.z)).toBeGreaterThan(.2);await page.reload();await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();expect(errors).toEqual([]);});
-test('restores collected relics and resets after confirmation',async({page})=>{await page.addInitScript(()=>{ if (!sessionStorage.getItem('seeded')) {localStorage.setItem('waldlicht-save-v1',JSON.stringify({x:0,z:5,collected:[0,1]}));sessionStorage.setItem('seeded','1');} });await page.goto('/threejs-rpg/');await expect(page.locator('#count')).toHaveText('2 / 5');page.once('dialog',d=>d.accept());await page.locator('#reset').click();await expect(page.locator('#count')).toHaveText('0 / 5');});
-test('mobile action button collects a nearby relic', async ({ browser }) => {
+test('loads, moves, and persists progress', async ({page})=>{ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/threejs-rpg/');await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();await page.waitForTimeout(2200);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!));await page.keyboard.down('KeyW');await page.waitForTimeout(800);await page.keyboard.up('KeyW');await page.waitForTimeout(2200);const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!));expect(Math.hypot(after.x-before.x,after.z-before.z)).toBeGreaterThan(.2);await page.reload();await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();expect(errors).toEqual([]);});
+test('restores collected wood and resets after confirmation',async({page})=>{await page.addInitScript(()=>{ if (!sessionStorage.getItem('seeded')) {localStorage.setItem('waldlicht-save-v2',JSON.stringify({x:0,z:5,collected:[0,1]}));sessionStorage.setItem('seeded','1');} });await page.goto('/threejs-rpg/');await expect(page.locator('#count')).toHaveText('2 / 5');page.once('dialog',d=>d.accept());await page.locator('#reset').click();await expect(page.locator('#count')).toHaveText('0 / 5');});
+test('mobile action button collects nearby wood', async ({ browser }) => {
  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
  const page = await context.newPage();
- await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) {localStorage.setItem('waldlicht-save-v1', JSON.stringify({x:-5,z:-3,collected:[]}));sessionStorage.setItem('seeded','1');} });
+ await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) {localStorage.setItem('waldlicht-save-v2', JSON.stringify({x:-5,z:-3,collected:[]}));sessionStorage.setItem('seeded','1');} });
  await page.goto('/threejs-rpg/');
  await expect(page.locator('#joystick')).toHaveCount(0);
  await expect(page.getByRole('button', {name:'Interagieren'})).toBeVisible();
@@ -28,7 +28,7 @@ test('tap walks to a point and holding steers until release', async ({ browser }
  const page=await context.newPage(); await page.goto('/threejs-rpg/');
  await expect(page.locator('#hint')).toContainText('Erkunde');
  await page.waitForTimeout(2200);
- const position = () => page.evaluate(() => JSON.parse(localStorage.getItem('waldlicht-save-v1')!));
+ const position = () => page.evaluate(() => JSON.parse(localStorage.getItem('waldlicht-save-v2')!));
  const start=await position();
  await page.touchscreen.tap(310, 390);
  await page.waitForTimeout(3000); const afterTap=await position();
@@ -89,4 +89,33 @@ test('Amelie loads with working idle and walk animations', async ({page}) => {
  expect(result.name).toBe('Amelie');
  expect(result.walking.some((value, i) => Math.abs(value-result.idle[i]) > .01)).toBe(true);
  expect(result.resting.every((value, i) => Math.abs(value-result.idle[i]) < .02)).toBe(true);
+});
+
+test('fire needs all wood and remains lit after reload', async ({ browser }) => {
+ const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ const page = await context.newPage();
+ await page.addInitScript(() => { if (!sessionStorage.getItem('seeded-fire')) {localStorage.setItem('waldlicht-save-v2', JSON.stringify({x:1,z:-6,collected:[],fireLit:false}));sessionStorage.setItem('seeded-fire','1');} });
+ await page.goto('/threejs-rpg/');
+ await expect(page.locator('#hint')).toContainText('Erkunde');
+ await page.getByRole('button',{name:'Interagieren'}).tap();
+ await expect(page.locator('#hint')).toContainText('5 Holzstücke fehlen');
+ expect(await page.evaluate(() => JSON.parse(localStorage.getItem('waldlicht-save-v2')!).fireLit)).toBe(false);
+ await page.evaluate(() => localStorage.setItem('waldlicht-save-v2', JSON.stringify({x:0,z:-6.8,collected:[0,1,2,3,4],fireLit:false})));
+ await page.reload();
+ await expect(page.locator('#count')).toHaveText('5 / 5');
+ await expect(page.locator('#hint')).toContainText('Feuer anzünden');
+ await expect(page.locator('#action-label')).toHaveText('ANZÜNDEN');
+ await page.getByRole('button',{name:'Interagieren'}).tap();
+ await expect(page.locator('#hint')).toContainText('Das Feuer brennt');
+ await expect(page.locator('.quest small')).toHaveText('Das Feuer brennt!');
+ expect(await page.evaluate(() => JSON.parse(localStorage.getItem('waldlicht-save-v2')!).fireLit)).toBe(true);
+ await page.reload();
+ await expect(page.locator('.quest small')).toHaveText('Das Feuer brennt!');
+ await context.close();
+});
+test('old light shard save is preserved without counting as wood', async ({page}) => {
+ await page.addInitScript(() => localStorage.setItem('waldlicht-save-v1', JSON.stringify({x:0,z:5,collected:[0,1,2,3,4]})));
+ await page.goto('/threejs-rpg/');
+ await expect(page.locator('#count')).toHaveText('0 / 5');
+ expect(await page.evaluate(() => localStorage.getItem('waldlicht-save-v1'))).not.toBeNull();
 });

@@ -1,6 +1,6 @@
 # Waldlicht
 
-Ein kleines isometrisches Low-Poly-RPG: Erkunde die Lichtung und sammle fünf Lichtsplitter. Der Fortschritt wird automatisch im Browser gespeichert.
+Ein kleines isometrisches Low-Poly-RPG: Erkunde die Lichtung und sammle fünf Holzstücke und entzünde das Feuer am Ende des Weges. Der Fortschritt wird automatisch im Browser gespeichert.
 
 ## Starten
 
