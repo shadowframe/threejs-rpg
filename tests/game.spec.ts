@@ -143,19 +143,19 @@ test('level selection switches worlds and preserves the forest quest', async ({b
 test('the collected can can be used repeatedly and persists across reloads', async ({browser}) => {
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  const page=await context.newPage();
- await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded-can')){localStorage.setItem('waldlicht-level','yard');localStorage.setItem('waldlicht-yard-v1',JSON.stringify({x:4.7,z:.4,collected:[],fireLit:false}));sessionStorage.setItem('seeded-can','1');}});
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded-can')){localStorage.setItem('waldlicht-level','yard');localStorage.setItem('waldlicht-yard-v2',JSON.stringify({x:4.7,z:.4,collected:[],fireLit:false}));sessionStorage.setItem('seeded-can','1');}});
  await page.goto('/threejs-rpg/');
  await expect(page.locator('#hint')).toContainText('Dose aufheben');
  await page.getByRole('button',{name:'Interagieren'}).tap();
  await expect(page.locator('#hint')).toContainText('Dose eingesammelt');
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v1')!).canState)).toBe('carried');
- await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('waldlicht-yard-v1')!);s.x=1.1;s.z=2.2;localStorage.setItem('waldlicht-yard-v1',JSON.stringify(s));location.reload();});
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v2')!).canState)).toBe('carried');
+ await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('waldlicht-yard-v2')!);s.x=1.1;s.z=2.2;localStorage.setItem('waldlicht-yard-v2',JSON.stringify(s));location.reload();});
  await page.waitForLoadState();
  await expect(page.locator('#hint')).toContainText('Dose benutzen');
  await expect(page.locator('#action-label')).toHaveText('BENUTZEN');
  await page.getByRole('button',{name:'Interagieren'}).tap();
  await expect(page.locator('#hint')).toContainText('Flammen lodern auf');
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v1')!).canState)).toBe('carried');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v2')!).canState)).toBe('carried');
  await page.waitForTimeout(3300);
  await expect(page.locator('#hint')).toContainText('Dose benutzen');
  await page.getByRole('button',{name:'Interagieren'}).tap();
@@ -166,12 +166,18 @@ test('the collected can can be used repeatedly and persists across reloads', asy
  await context.close();
 });
 
-test('previously used can is reusable after loading', async ({page}) => {
- await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded-used')){localStorage.setItem('waldlicht-level','yard');localStorage.setItem('waldlicht-yard-v1',JSON.stringify({x:1.1,z:2.2,collected:[],fireLit:false,canState:'used'}));sessionStorage.setItem('seeded-used','1');}});
+test('older yard save requires collecting the can again without losing position', async ({page}) => {
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded-old-yard')){localStorage.setItem('waldlicht-level','yard');localStorage.setItem('waldlicht-yard-v1',JSON.stringify({x:1.1,z:2.2,collected:[],fireLit:false,canState:'carried'}));sessionStorage.setItem('seeded-old-yard','1');}});
  await page.goto('/threejs-rpg/');
- await expect(page.locator('#hint')).toContainText('Dose benutzen');
+ await expect(page.locator('#hint')).toContainText('Finde die Dose');
  await page.keyboard.press('KeyE');
- await expect(page.locator('#hint')).toContainText('Flammen lodern auf');
+ await expect(page.locator('#hint')).not.toContainText('Flammen lodern auf');
+ const migrated=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v2')!));
+ expect(migrated.canState).toBe('available');
+ expect(migrated.x).toBeCloseTo(1.1,1);expect(migrated.z).toBeCloseTo(2.2,1);
+ expect(await page.evaluate(()=>localStorage.getItem('waldlicht-yard-v1'))).not.toBeNull();
+ await page.reload();
+ await expect(page.locator('#hint')).toContainText('Finde die Dose');
 });
 test('spray action animates Amelie, a visible stream and a temporary flare', async ({page}) => {
  await page.goto('/threejs-rpg/');
