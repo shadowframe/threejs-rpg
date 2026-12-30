@@ -14,3 +14,12 @@
  .hint { bottom: 8%; }
 }
 #game { touch-action: none; }
+
+/* The summary stays interactive while taps outside it reach the game. */
+.intro summary { pointer-events: auto; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #527a5d; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; list-style: none; touch-action: manipulation; }
+.intro summary::-webkit-details-marker { display: none; }
+.intro summary span { font-size: 18px; transition: transform .2s; }
+.intro[open] summary span { transform: rotate(180deg); }
+.intro summary:focus-visible { outline: 2px solid #527a5d; outline-offset: 3px; border-radius: 2px; }
+.intro:not([open]) { width: auto; min-width: 150px; padding-top: 0; padding-bottom: 0; }
+.intro-content { pointer-events: none; }

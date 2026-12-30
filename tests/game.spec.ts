@@ -43,3 +43,29 @@ test('tap walks to a point and holding steers until release', async ({ browser }
  expect(Math.hypot(still.x-stopped.x,still.z-stopped.z)).toBeLessThan(.2);
  await context.close();
 });
+
+test('quest card can be collapsed and reopened on a phone', async ({ browser }) => {
+ const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ const page = await context.newPage(); await page.goto('/threejs-rpg/');
+ const card = page.locator('details.intro');
+ const toggle = page.getByText('Auftrag', {exact:false}).first();
+ const title = page.getByRole('heading', {name:'Ein bisschen Magie wartet.'});
+ await expect(title).toBeVisible();
+ const openHeight = (await card.boundingBox())!.height;
+ await toggle.tap();
+ await expect(title).toBeHidden();
+ expect((await card.boundingBox())!.height).toBeLessThan(openHeight / 2);
+ await toggle.tap();
+ await expect(title).toBeVisible();
+ await expect(page.locator('#count')).toHaveText('0 / 5');
+ await context.close();
+});
+test('quest card can be toggled with the keyboard', async ({page}) => {
+ await page.goto('/threejs-rpg/');
+ const summary = page.locator('.intro summary');
+ await summary.focus();
+ await page.keyboard.press('Space');
+ await expect(page.locator('.intro')).not.toHaveAttribute('open', '');
+ await page.keyboard.press('Enter');
+ await expect(page.locator('.intro')).toHaveAttribute('open', '');
+});

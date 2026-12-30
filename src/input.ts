@@ -3,7 +3,7 @@ export class Input {
  private scenePointer: {id:number; x:number; y:number; started:number} | null = null;
  private tap: {x:number; y:number} | null = null; private sceneStarted = false;
  constructor() {
-  window.addEventListener('keydown', e => { if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault(); this.keys.add(e.code); if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) this.action = true; });
+  window.addEventListener('keydown', e => { if (e.target instanceof HTMLElement && e.target.closest('button, summary, input, textarea, select, [contenteditable=true]')) return; if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault(); this.keys.add(e.code); if ((e.code === 'KeyE' || e.code === 'Space') && !e.repeat) this.action = true; });
   window.addEventListener('keyup', e => this.keys.delete(e.code)); window.addEventListener('blur', () => this.keys.clear());
   const canvas = document.querySelector<HTMLCanvasElement>('#game');
   canvas?.addEventListener('pointerdown', e => {
