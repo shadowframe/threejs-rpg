@@ -38,9 +38,15 @@ export function createYard(scene: THREE.Scene, physics: RAPIER.World) {
  // The burst is an animated game effect, separate from the steady fire.
  const burst=new THREE.Group();burst.visible=false;barrel.add(burst);
  for(let i=0;i<4;i++){const flame=new THREE.Mesh(new THREE.ConeGeometry(.38-i*.05,2.2-i*.23,6),new THREE.MeshStandardMaterial({color:[0xf26520,0xffa52f,0xffd25c,0xffedb5][i],emissive:[0xc33c09,0xe5790d,0xff9c16,0xffd364][i],emissiveIntensity:1.7}));flame.position.set((i-1.5)*.11,1.85+i*.06,(i%2)*.08);burst.add(flame);}
+ // Small low-poly embers travel upward with the flare.
+ const sparks=new THREE.Group();burst.add(sparks);
+ for(let i=0;i<12;i++){const spark=new THREE.Mesh(new THREE.OctahedronGeometry(.055+(i%3)*.016),new THREE.MeshBasicMaterial({color:i%2?0xffbe4a:0xffe6a1}));sparks.add(spark);}
+ // A visible, animated spray stream runs from the held can to the barrel.
+ const spray=new THREE.Group();spray.visible=false;scene.add(spray);
+ for(let i=0;i<14;i++){const puff=new THREE.Mesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:0xe9f9ef,transparent:true,opacity:.75,depthWrite:false}));spray.add(puff);}
  // A tree and a low fence frame the yard.
  for(const [x,z] of [[-8,-7],[8,-8],[-9,6],[9,7]]){box(.35,1.6,.35,0x6a4a35,x,.8,z);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.25,2.4,7),material(0x507a5c));crown.position.set(x,2.5,z);crown.castShadow=true;scene.add(crown);}
  for(let x=-10;x<=10;x+=2)box(.18,1,.18,0x9a7958,x,.5,9);
  box(20,.12,.12,0x9a7958,0,.7,9);
- return {fire,light,can,marker,burst};
+ return {fire,light,can,marker,burst,sparks,spray};
 }

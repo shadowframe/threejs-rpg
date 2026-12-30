@@ -7,7 +7,11 @@ export class Character {
  private readonly mixer: THREE.AnimationMixer;
  private readonly idle: THREE.AnimationAction;
  private readonly walk: THREE.AnimationAction;
+ private readonly spray: THREE.AnimationAction;
+ private readonly heldCan: THREE.Group;
+ private readonly nozzle: THREE.Object3D;
  private moving = false;
+ private spraying = false;
 
  private constructor(model: THREE.Group, clips: THREE.AnimationClip[]) {
   model.name = 'Amelie';
@@ -23,7 +27,8 @@ export class Character {
   const base = THREE.AnimationClip.findByName(clips, 'static');
   const idle = THREE.AnimationClip.findByName(clips, 'idle');
   const walk = THREE.AnimationClip.findByName(clips, 'walk');
-  if (!base || !idle || !walk) throw new Error('Amelies Animationen fehlen.');
+  const spray = THREE.AnimationClip.findByName(clips, 'holding-right-shoot');
+  if (!base || !idle || !walk || !spray) throw new Error('Amelies Animationen fehlen.');
   // The idle clip only animates the upper body; include the bind-pose tracks so
   // legs and root blend back smoothly after walking instead of freezing mid-step.
   const complete = (clip: THREE.AnimationClip) => {
@@ -35,6 +40,25 @@ export class Character {
   };
   this.idle = this.mixer.clipAction(complete(idle));
   this.walk = this.mixer.clipAction(complete(walk));
+  this.spray = this.mixer.clipAction(complete(spray));
+  const arm = model.getObjectByName('arm-right');
+  if (!arm) throw new Error('Amelies rechter Arm fehlt.');
+  // Kenney's rig has an arm bone but no hand bone. The prop is attached at
+  // the end of that bone, so it follows the actual animated arm.
+  this.heldCan = new THREE.Group();
+  this.heldCan.name = 'held-spray-can';
+  this.heldCan.position.set(-.265, 0, 0);
+  this.heldCan.visible = false;
+  const red = new THREE.MeshStandardMaterial({color:0xd43f31,roughness:.65});
+  const cream = new THREE.MeshStandardMaterial({color:0xf6e9ca,roughness:.7});
+  const metal = new THREE.MeshStandardMaterial({color:0xbcc4bd,roughness:.5});
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.15,10),red);
+  const label = new THREE.Mesh(new THREE.CylinderGeometry(.036,.036,.048,10),cream);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.022,.032,.025,10),metal);
+  cap.position.y=.082;
+  this.heldCan.add(body,label,cap);
+  this.nozzle = new THREE.Object3D();this.nozzle.position.set(0,.1,.025);this.heldCan.add(this.nozzle);
+  arm.add(this.heldCan);
   this.idle.play();
  }
 
@@ -44,8 +68,32 @@ export class Character {
   return new Character(gltf.scene, gltf.animations);
  }
 
+ /** Start a full-body pose; callers end it when the effect finishes. */
+ startSpray() {
+  if (this.spraying) return;
+  this.spraying = true;
+  this.heldCan.visible = true;
+  const previous = this.moving ? this.walk : this.idle;
+  this.spray.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+  previous.crossFadeTo(this.spray, .25, false);
+ }
+
+ stopSpray() {
+  if (!this.spraying) return;
+  this.spraying = false;
+  this.moving = false;
+  this.idle.reset().setEffectiveWeight(1).play();
+  this.spray.crossFadeTo(this.idle, .25, false);
+  this.heldCan.visible = false;
+ }
+
+ getNozzlePosition(target: THREE.Vector3) {
+  this.object.updateMatrixWorld(true);
+  return this.nozzle.getWorldPosition(target);
+ }
+
  update(moving: boolean, dt: number) {
-  if (moving !== this.moving) {
+  if (!this.spraying && moving !== this.moving) {
    const next = moving ? this.walk : this.idle;
    const previous = moving ? this.idle : this.walk;
    next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();

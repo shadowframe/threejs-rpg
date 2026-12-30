@@ -149,8 +149,8 @@ test('the collected can can be used repeatedly and persists across reloads', asy
  await page.getByRole('button',{name:'Interagieren'}).tap();
  await expect(page.locator('#hint')).toContainText('Dose eingesammelt');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v1')!).canState)).toBe('carried');
- await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('waldlicht-yard-v1')!);s.x=1.1;s.z=2.2;localStorage.setItem('waldlicht-yard-v1',JSON.stringify(s));});
- await page.reload();
+ await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('waldlicht-yard-v1')!);s.x=1.1;s.z=2.2;localStorage.setItem('waldlicht-yard-v1',JSON.stringify(s));location.reload();});
+ await page.waitForLoadState();
  await expect(page.locator('#hint')).toContainText('Dose benutzen');
  await expect(page.locator('#action-label')).toHaveText('BENUTZEN');
  await page.getByRole('button',{name:'Interagieren'}).tap();
@@ -172,4 +172,32 @@ test('previously used can is reusable after loading', async ({page}) => {
  await expect(page.locator('#hint')).toContainText('Dose benutzen');
  await page.keyboard.press('KeyE');
  await expect(page.locator('#hint')).toContainText('Flammen lodern auf');
+});
+test('spray action animates Amelie, a visible stream and a temporary flare', async ({page}) => {
+ await page.goto('/threejs-rpg/');
+ await page.waitForFunction(()=>localStorage.getItem('waldlicht-save-v2') !== null);
+ const result=await page.evaluate(async () => {
+  const [{Character},{World}]=await Promise.all([
+   import('/threejs-rpg/src/character.ts'), import('/threejs-rpg/src/world.ts')
+  ]);
+  const character=await Character.load();
+  const canvas=document.createElement('canvas');
+  const world=new World(canvas,1.1,2.2,character,'yard');
+  world.update(0,0,.1,10);
+  const arm=character.object.getObjectByName('arm-right')!;
+  const initial=arm.quaternion.toArray();
+  const can=character.object.getObjectByName('held-spray-can')!;
+  const before=can.visible;
+  const started=world.startSpray(10);
+  world.update(1,1,.2,10.7);
+  world.update(1,1,.2,10.9);
+  const during={can:can.visible,arm:arm.quaternion.toArray(),stream:world.spray?.visible,flare:world.burst?.visible, busy:world.isSpraying(),again:world.startSpray(10.9)};
+  world.update(0,0,.2,13.1);
+  const after={can:can.visible,stream:world.spray?.visible,flare:world.burst?.visible,busy:world.isSpraying()};
+  return {before,started,initial,during,after};
+ });
+ expect(result.before).toBe(false);expect(result.started).toBe(true);
+ expect(result.during.can).toBe(true);expect(result.during.stream).toBe(true);expect(result.during.flare).toBe(true);expect(result.during.busy).toBe(true);expect(result.during.again).toBe(false);
+ expect(result.during.arm.some((n,i)=>Math.abs(n-result.initial[i])>.02)).toBe(true);
+ expect(result.after).toEqual({can:false,stream:false,flare:false,busy:false});
 });

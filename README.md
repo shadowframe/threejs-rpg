@@ -21,4 +21,4 @@ Amelie verwendet `character-female-f.glb` aus Kenneys *Mini Characters* mit den 
 
 Über **Auftrag → Level wählen** wechselst du zwischen der Waldlichtung und Haus & Garage. Der Spielfortschritt und Amelies Position werden für beide Level getrennt gespeichert.
 
-Im Level **Haus & Garage** kann Amelie die Dose bei der Garage einsammeln und an der Feuertonne mehrfach mit der Aktionstaste benutzen.
+Im Level **Haus & Garage** kann Amelie die Dose bei der Garage einsammeln und an der Feuertonne mehrfach mit der Aktionstaste benutzen. Amelie richtet sich zur Tonne aus, hält die Dose und sprüht; eine kurzzeitige Stichflamme mit Funken entsteht.
