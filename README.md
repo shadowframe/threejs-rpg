@@ -1,3 +1,16 @@
-# threejs-rpg
+# Waldlicht
 
-Das Spiel wird über einen Pull Request hinzugefügt.
+Ein kleines isometrisches Low-Poly-RPG: Erkunde die Lichtung und sammle fünf Lichtsplitter. Der Fortschritt wird automatisch im Browser gespeichert.
+
+## Starten
+
+```sh
+npm ci
+npm run dev
+```
+
+Mit WASD oder Pfeiltasten bewegen, mit E oder Leertaste sammeln. Auf Touchgeräten die eingeblendeten Tasten verwenden; am Gamepad steuern der linke Stick und die A-Taste. „Neustart“ löscht den lokalen Spielstand nach Bestätigung.
+
+`npm run build` prüft TypeScript und erstellt `dist/`; `npm test` führt die Playwright-Tests aus (gegebenenfalls vorher `npx playwright install chromium`). Vite verwendet den GitHub-Pages-Unterpfad `/threejs-rpg/`. Für GitHub Pages muss in den Repository-Einstellungen unter **Pages → Build and deployment → Source** „GitHub Actions“ gewählt sein. Nach einem Push auf `main` veröffentlicht der Workflow den Build. Die Pages-URL lautet dann `https://<owner>.github.io/threejs-rpg/`.
+
+Die Welt und Rapier-Physik liegen in `src/world.ts`, Eingaben in `src/input.ts`, Speicherlogik in `src/save.ts` und Spielfluss/Oberfläche in `src/main.ts`.
