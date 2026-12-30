@@ -6,7 +6,7 @@ export const woodPositions: [number,number][] = [[-5,-3],[5,-5],[-7,4],[7,4],[0,
 export const firePosition = {x:0, z:-6.8};
 const mat=(color:number)=>new THREE.MeshStandardMaterial({color,roughness:1});
 export class World {
- scene=new THREE.Scene(); camera=new THREE.OrthographicCamera(-10,10,10,-10,.1,100); renderer: THREE.WebGLRenderer; physics: RAPIER.World; player: THREE.Group; body: RAPIER.RigidBody; wood: THREE.Group[]=[]; character: Character; fire: THREE.Group; fireLight: THREE.PointLight;
+ scene=new THREE.Scene(); camera=new THREE.OrthographicCamera(-10,10,10,-10,.1,100); renderer: THREE.WebGLRenderer; physics: RAPIER.World; player: THREE.Group; body: RAPIER.RigidBody; wood: THREE.Group[]=[]; character: Character; fire: THREE.Group; fireLight: THREE.PointLight; can?: THREE.Group; marker?: THREE.Mesh; burst?: THREE.Group; burstUntil=0;
  constructor(canvas: HTMLCanvasElement, x:number,z:number, character: Character, level: 'forest'|'yard' = 'forest') {
  this.character = character;
  this.scene.background=new THREE.Color(0x263e40); this.scene.fog=new THREE.Fog(0x263e40,23,48);
@@ -32,13 +32,15 @@ export class World {
  for(let i=0;i<3;i++){const flame=new THREE.Mesh(new THREE.ConeGeometry(.26-i*.045,.8-i*.13,5),new THREE.MeshStandardMaterial({color:[0xe76f30,0xffac38,0xffdf83][i],emissive:[0xbe3c0d,0xda710b,0xffa01f][i],emissiveIntensity:1.2}));flame.position.set((i-1)*.18,.52+i*.08,(i%2)*.08);this.fire.add(flame);}
  this.fireLight=new THREE.PointLight(0xff9a3e,0,9,2);this.fireLight.position.set(0,1.4,0);hearth.add(this.fireLight);
 
- } else { const yard=createYard(this.scene,this.physics);this.fire=yard.fire;this.fireLight=yard.light; }
+ } else { const yard=createYard(this.scene,this.physics);this.fire=yard.fire;this.fireLight=yard.light;this.can=yard.can;this.marker=yard.marker;this.burst=yard.burst; }
 
  this.resize(); window.addEventListener('resize',()=>this.resize());
  }
+ setCanVisible(visible:boolean){if(this.can)this.can.visible=visible;}
+ triggerBurst(time:number){this.burstUntil=time+3;if(this.burst)this.burst.visible=true;}
  setFire(lit:boolean){this.fire.visible=lit;this.fireLight.intensity=lit?45:0;}
  screenToWorld(x:number,y:number) { const ray=new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1),this.camera); const point=new THREE.Vector3(); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),point); }
  resize(){ const w=window.innerWidth,h=window.innerHeight, aspect=w/h, size=aspect<.8?12:9; this.camera.left=-size*aspect;this.camera.right=size*aspect;this.camera.top=size;this.camera.bottom=-size;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h); }
  update(dx:number,dy:number,dt:number,time:number){const length=Math.hypot(dx,dy); if(length>1){dx/=length;dy/=length;} // screen axes projected into the isometric world
- const vx=(dx+dy)*3.2/Math.SQRT2,vz=(dy-dx)*3.2/Math.SQRT2;const v=this.body.linvel();this.body.setLinvel({x:vx,y:v.y,z:vz},true);this.physics.timestep=Math.min(dt,1/30);this.physics.step();const p=this.body.translation(); if(Math.abs(p.x)>13||Math.abs(p.z)>13||p.y < -5){this.body.setTranslation({x:Math.max(-12.5,Math.min(12.5,p.x)),y:.7,z:Math.max(-12.5,Math.min(12.5,p.z))},true);} this.player.position.set(p.x,p.y-.6,p.z); if(length>.1)this.player.rotation.y=Math.atan2(vx,vz); this.character.update(Math.hypot(this.body.linvel().x,this.body.linvel().z)>.1,dt); this.camera.position.set(p.x+12,14,p.z+12);this.camera.lookAt(p.x,0,p.z);if(this.fire.visible){this.fire.children.forEach((f,i)=>{f.scale.y=1+.14*Math.sin(time*9+i*2);f.rotation.z=.12*Math.sin(time*5+i);});this.fireLight.intensity=40+5*Math.sin(time*11)+3*Math.sin(time*17);}this.renderer.render(this.scene,this.camera);return p;}
+ const vx=(dx+dy)*3.2/Math.SQRT2,vz=(dy-dx)*3.2/Math.SQRT2;const v=this.body.linvel();this.body.setLinvel({x:vx,y:v.y,z:vz},true);this.physics.timestep=Math.min(dt,1/30);this.physics.step();const p=this.body.translation(); if(Math.abs(p.x)>13||Math.abs(p.z)>13||p.y < -5){this.body.setTranslation({x:Math.max(-12.5,Math.min(12.5,p.x)),y:.7,z:Math.max(-12.5,Math.min(12.5,p.z))},true);} this.player.position.set(p.x,p.y-.6,p.z); if(length>.1)this.player.rotation.y=Math.atan2(vx,vz); this.character.update(Math.hypot(this.body.linvel().x,this.body.linvel().z)>.1,dt); this.camera.position.set(p.x+12,14,p.z+12);this.camera.lookAt(p.x,0,p.z);if(this.fire.visible){this.fire.children.forEach((f,i)=>{f.scale.y=1+.14*Math.sin(time*9+i*2);f.rotation.z=.12*Math.sin(time*5+i);});this.fireLight.intensity=40+5*Math.sin(time*11)+3*Math.sin(time*17);}if(this.marker){this.marker.position.y=1.03+Math.sin(time*3)*.08;this.marker.rotation.y=time*2;} if(this.burst){const remaining=Math.max(0,this.burstUntil-time);this.burst.visible=remaining>0;if(remaining>0){const strength=Math.min(1,remaining*2);this.burst.scale.setScalar(.7+strength*.5+.08*Math.sin(time*18));this.fireLight.intensity=80+20*strength;}}this.renderer.render(this.scene,this.camera);return p;}
 }

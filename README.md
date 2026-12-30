@@ -20,3 +20,5 @@ Die Welt und Rapier-Physik liegen in `src/world.ts`, Eingaben in `src/input.ts`,
 Amelie verwendet `character-female-f.glb` aus Kenneys *Mini Characters* mit den enthaltenen Idle- und Laufanimationen. Das vollständige mitgelieferte Asset-Paket einschließlich Lizenz liegt unter `public/assets/kenney-mini-characters/`. Die Assets stehen laut beiliegender Lizenz unter CC0.
 
 Über **Auftrag → Level wählen** wechselst du zwischen der Waldlichtung und Haus & Garage. Der Spielfortschritt und Amelies Position werden für beide Level getrennt gespeichert.
+
+Im Level **Haus & Garage** kann Amelie die Dose bei der Garage einsammeln und an der Feuertonne einmal mit der Aktionstaste benutzen.
