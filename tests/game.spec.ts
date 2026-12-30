@@ -119,3 +119,23 @@ test('old light shard save is preserved without counting as wood', async ({page}
  await expect(page.locator('#count')).toHaveText('0 / 5');
  expect(await page.evaluate(() => localStorage.getItem('waldlicht-save-v1'))).not.toBeNull();
 });
+test('level selection switches worlds and preserves the forest quest', async ({browser}) => {
+ const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ const page = await context.newPage();
+ const errors:string[]=[]; page.on('pageerror', e=>errors.push(e.message));
+ await page.addInitScript(() => { if (!sessionStorage.getItem('seeded-level')) {localStorage.setItem('waldlicht-save-v2', JSON.stringify({x:-5,z:-3,collected:[0,1],fireLit:false}));sessionStorage.setItem('seeded-level','1');} });
+ await page.goto('/threejs-rpg/');
+ await expect(page.locator('#count')).toHaveText('2 / 5');
+ await page.getByRole('button',{name:'Haus & Garage'}).tap();
+ await expect(page.getByRole('button',{name:'Haus & Garage'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByText('Erkunde Haus und Garage')).toBeVisible();
+ await expect(page.getByText('Vor der Garage brennt', {exact:false})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('button',{name:'Haus & Garage'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByText('Erkunde Haus und Garage')).toBeVisible();
+ await page.getByRole('button',{name:'Waldlichtung'}).tap();
+ await expect(page.getByRole('button',{name:'Waldlichtung'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#count')).toHaveText('2 / 5');
+ expect(errors).toEqual([]);
+ await context.close();
+});

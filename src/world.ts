@@ -1,25 +1,29 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Character } from './character';
+import { createYard } from './yard';
 export const woodPositions: [number,number][] = [[-5,-3],[5,-5],[-7,4],[7,4],[0,-8]];
 export const firePosition = {x:0, z:-6.8};
 const mat=(color:number)=>new THREE.MeshStandardMaterial({color,roughness:1});
 export class World {
  scene=new THREE.Scene(); camera=new THREE.OrthographicCamera(-10,10,10,-10,.1,100); renderer: THREE.WebGLRenderer; physics: RAPIER.World; player: THREE.Group; body: RAPIER.RigidBody; wood: THREE.Group[]=[]; character: Character; fire: THREE.Group; fireLight: THREE.PointLight;
- constructor(canvas: HTMLCanvasElement, x:number,z:number, character: Character) {
+ constructor(canvas: HTMLCanvasElement, x:number,z:number, character: Character, level: 'forest'|'yard' = 'forest') {
  this.character = character;
  this.scene.background=new THREE.Color(0x263e40); this.scene.fog=new THREE.Fog(0x263e40,23,48);
  this.renderer=new THREE.WebGLRenderer({canvas,antialias:true}); this.renderer.setPixelRatio(Math.min(devicePixelRatio,2)); this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  this.scene.add(new THREE.HemisphereLight(0x90a9ac,0x293f3c,1.05)); const sun=new THREE.DirectionalLight(0xb8c9d4,0.9); sun.position.set(-8,18,8); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18}); this.scene.add(sun);
  this.physics=new RAPIER.World({x:0,y:-9.81,z:0});
  const floor=new THREE.Mesh(new THREE.BoxGeometry(28,1,28),mat(0x496b58)); floor.position.y=-.55; floor.receiveShadow=true; this.scene.add(floor); this.physics.createCollider(RAPIER.ColliderDesc.cuboid(14,.5,14).setTranslation(0,-.55,0));
+ if(level === 'forest') {
  // A pale winding path grounds the scene.
  for(let i=0;i<9;i++){ const p=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.15,.025,7),mat(i%2?0x8c8873:0x9b9479)); p.position.set(Math.sin(i*.65)*.7,.01,8-i*1.65); p.rotation.y=i; p.receiveShadow=true; this.scene.add(p); }
  const tree=(x:number,z:number,s:number)=>{const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.25*s,1.35*s,6),mat(0x795b43)); trunk.position.set(x,.67*s,z); trunk.castShadow=true; this.scene.add(trunk); for(let j=0;j<2;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.05-j*.18)*s,1.8*s,7),mat(j?0x477f60:0x568b67)); crown.position.set(x,(1.6+j*.65)*s,z); crown.castShadow=true; this.scene.add(crown);} this.physics.createCollider(RAPIER.ColliderDesc.cylinder(.7*s,.3*s).setTranslation(x,.7*s,z));};
  [[-10,-9,1.2],[-8,-7,1],[-4,-10,1.1],[4,-10,1.2],[9,-8,1],[11,-4,1.1],[-11,-3,1.2],[-10,1,1],[10,0,1.2],[-10,7,1.1],[10,8,1],[-5,9,1.2],[5,10,1.1],[-3,1,.8],[4,2,.8]].forEach(a=>tree(a[0],a[1],a[2]));
  for(let i=0;i<35;i++){let x=Math.sin(i*37)*12,z=Math.cos(i*71)*12;if(Math.abs(x)<2)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.12+(i%3)*.06,0),mat(i%2?0xb7c4a4:0x738e74));rock.position.set(x,.12,z);this.scene.add(rock);}
+ }
  this.player=character.object; this.scene.add(this.player);
  this.body=this.physics.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x,.65,z).lockRotations().setLinearDamping(8)); this.physics.createCollider(RAPIER.ColliderDesc.capsule(.3,.3).setFriction(0),this.body);
+ if(level === 'forest') {
  woodPositions.forEach(([x,z],i)=>{const group=new THREE.Group(); const log=new THREE.Mesh(new THREE.CylinderGeometry(.17,.18,1.0,7),mat(0x865637)); log.rotation.z=Math.PI/2;log.rotation.y=i*.7;log.position.y=.2;log.castShadow=true;group.add(log); for(const end of [-.51,.51]) {const cut=new THREE.Mesh(new THREE.CylinderGeometry(.155,.155,.018,7),mat(0xc69b69));cut.rotation.z=Math.PI/2;cut.position.set(end*Math.cos(i*.7),.2,-end*Math.sin(i*.7));group.add(cut);} group.position.set(x,0,z);this.scene.add(group);this.wood.push(group);});
  const hearth=new THREE.Group(); hearth.position.set(firePosition.x,0,firePosition.z); this.scene.add(hearth);
  for(let i=0;i<9;i++){const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.27,0),mat(i%2?0x8c9283:0x6d796f)); const angle=i*Math.PI*2/9;stone.position.set(Math.cos(angle)*.85,.17,Math.sin(angle)*.85);stone.scale.y=.7;stone.castShadow=true;hearth.add(stone);}
@@ -27,6 +31,8 @@ export class World {
  this.fire=new THREE.Group(); this.fire.visible=false; hearth.add(this.fire);
  for(let i=0;i<3;i++){const flame=new THREE.Mesh(new THREE.ConeGeometry(.26-i*.045,.8-i*.13,5),new THREE.MeshStandardMaterial({color:[0xe76f30,0xffac38,0xffdf83][i],emissive:[0xbe3c0d,0xda710b,0xffa01f][i],emissiveIntensity:1.2}));flame.position.set((i-1)*.18,.52+i*.08,(i%2)*.08);this.fire.add(flame);}
  this.fireLight=new THREE.PointLight(0xff9a3e,0,9,2);this.fireLight.position.set(0,1.4,0);hearth.add(this.fireLight);
+
+ } else { const yard=createYard(this.scene,this.physics);this.fire=yard.fire;this.fireLight=yard.light; }
 
  this.resize(); window.addEventListener('resize',()=>this.resize());
  }

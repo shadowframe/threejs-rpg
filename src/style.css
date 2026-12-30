@@ -23,3 +23,11 @@
 .intro summary:focus-visible { outline: 2px solid #527a5d; outline-offset: 3px; border-radius: 2px; }
 .intro:not([open]) { width: auto; min-width: 150px; padding-top: 0; padding-bottom: 0; }
 .intro-content { pointer-events: none; }
+
+.level-select { pointer-events: auto; margin-bottom: 18px; }
+.level-buttons { display: flex; gap: 7px; margin-top: 9px; }
+.level-buttons button { flex: 1; min-height: 44px; padding: 6px 7px; border: 1px solid #cbd9c7; border-radius: 5px; background: #f9faf1; color: #426553; font: 600 10px 'DM Sans',sans-serif; cursor: pointer; touch-action: manipulation; }
+.level-buttons button[aria-pressed="true"] { background: #426a51; border-color: #426a51; color: #fffdf0; }
+.level-buttons button:focus-visible { outline: 2px solid #b68348; outline-offset: 2px; }
+.forest-info[hidden], .yard-info[hidden] { display: none; }
+@media (max-height: 700px) { .intro[open] { max-height: calc(100dvh - 90px); overflow-y: auto; pointer-events: auto; } }
