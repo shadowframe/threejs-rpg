@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Mit WASD oder Pfeiltasten bewegen, mit E oder Leertaste sammeln. Auf Touchgeräten die eingeblendeten Tasten verwenden; am Gamepad steuern der linke Stick und die A-Taste. „Neustart“ löscht den lokalen Spielstand nach Bestätigung.
+Mit WASD oder Pfeiltasten bewegen, mit E oder Leertaste sammeln. Auf Touchgeräten kurz auf die Spielwelt tippen, um dorthin zu laufen, oder gedrückt halten, um in Richtung des Fingers zu laufen. Mit ✦ sammeln. am Gamepad steuern der linke Stick und die A-Taste. „Neustart“ löscht den lokalen Spielstand nach Bestätigung.
 
 `npm run build` prüft TypeScript und erstellt `dist/`; `npm test` führt die Playwright-Tests aus (gegebenenfalls vorher `npx playwright install chromium`). Vite verwendet den GitHub-Pages-Unterpfad `/threejs-rpg/`. Für GitHub Pages muss in den Repository-Einstellungen unter **Pages → Build and deployment → Source** „GitHub Actions“ gewählt sein. Nach einem Push auf `main` veröffentlicht der Workflow den Build. Die Pages-URL lautet dann `https://<owner>.github.io/threejs-rpg/`.
 
