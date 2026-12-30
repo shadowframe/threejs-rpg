@@ -14,3 +14,7 @@ Mit WASD oder Pfeiltasten bewegen, mit E oder Leertaste sammeln. Auf Touchgerät
 `npm run build` prüft TypeScript und erstellt `dist/`; `npm test` führt die Playwright-Tests aus (gegebenenfalls vorher `npx playwright install chromium`). Vite verwendet den GitHub-Pages-Unterpfad `/threejs-rpg/`. Für GitHub Pages muss in den Repository-Einstellungen unter **Pages → Build and deployment → Source** „GitHub Actions“ gewählt sein. Nach einem Push auf `main` veröffentlicht der Workflow den Build. Die Pages-URL lautet dann `https://<owner>.github.io/threejs-rpg/`.
 
 Die Welt und Rapier-Physik liegen in `src/world.ts`, Eingaben in `src/input.ts`, Speicherlogik in `src/save.ts` und Spielfluss/Oberfläche in `src/main.ts`.
+
+## Charakter-Assets
+
+Amelie verwendet `character-female-f.glb` aus Kenneys *Mini Characters* mit den enthaltenen Idle- und Laufanimationen. Das vollständige mitgelieferte Asset-Paket einschließlich Lizenz liegt unter `public/assets/kenney-mini-characters/`. Die Assets stehen laut beiliegender Lizenz unter CC0.

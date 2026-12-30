@@ -69,3 +69,24 @@ test('quest card can be toggled with the keyboard', async ({page}) => {
  await page.keyboard.press('Enter');
  await expect(page.locator('.intro')).toHaveAttribute('open', '');
 });
+test('Amelie loads with working idle and walk animations', async ({page}) => {
+ await page.goto('/threejs-rpg/');
+ const result = await page.evaluate(async () => {
+  const { Character } = await import('/threejs-rpg/src/character.ts');
+  const character = await Character.load();
+  const leg = character.object.getObjectByName('leg-left');
+  if (!leg) throw new Error('Das Bein im Charaktermodell fehlt');
+  character.update(false, .1);
+  const idle = leg.quaternion.toArray();
+  character.update(true, .2);
+  character.update(true, .2);
+  const walking = leg.quaternion.toArray();
+  character.update(false, .2);
+  character.update(false, .3);
+  const resting = leg.quaternion.toArray();
+  return {name: character.object.children[0].name, idle, walking, resting};
+ });
+ expect(result.name).toBe('Amelie');
+ expect(result.walking.some((value, i) => Math.abs(value-result.idle[i]) > .01)).toBe(true);
+ expect(result.resting.every((value, i) => Math.abs(value-result.idle[i]) < .02)).toBe(true);
+});
