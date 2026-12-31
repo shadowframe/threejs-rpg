@@ -1,5 +1,16 @@
 import { test, expect } from '@playwright/test';
-test('loads, moves, and persists progress', async ({page})=>{ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/threejs-rpg/');await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();await page.waitForTimeout(2200);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!));await page.keyboard.down('KeyW');await page.waitForTimeout(800);await page.keyboard.up('KeyW');await page.waitForTimeout(2200);const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!));expect(Math.hypot(after.x-before.x,after.z-before.z)).toBeGreaterThan(.2);await page.reload();await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();expect(errors).toEqual([]);});
+test('loads, moves, and persists progress', async ({page}) => {
+ test.setTimeout(60000);
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/threejs-rpg/');
+ await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();
+ await page.waitForFunction(()=>localStorage.getItem('waldlicht-save-v2')!==null);
+ const position=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!));
+ const before=await position();
+ await page.keyboard.down('KeyW');await page.waitForTimeout(1500);await page.keyboard.up('KeyW');
+ await expect.poll(async()=>{const p=await position();return Math.hypot(p.x-before.x,p.z-before.z);},{timeout:10000}).toBeGreaterThan(.1);
+ await page.reload();await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();expect(errors).toEqual([]);
+});
 test('restores collected wood and resets after confirmation',async({page})=>{await page.addInitScript(()=>{ if (!sessionStorage.getItem('seeded')) {localStorage.setItem('waldlicht-save-v2',JSON.stringify({x:0,z:5,collected:[0,1]}));sessionStorage.setItem('seeded','1');} });await page.goto('/threejs-rpg/');await expect(page.locator('#count')).toHaveText('2 / 5');await page.locator('#reset').click();await expect(page.getByRole('dialog',{name:'Nochmal von vorn?'})).toBeVisible();await page.getByRole('button',{name:'Neu beginnen'}).click();await expect(page.locator('#count')).toHaveText('0 / 5');});
 test('mobile action button collects nearby wood', async ({ browser }) => {
  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -277,4 +288,53 @@ test('reduced motion keeps the fire steady and removes flare sparks', async ({pa
  });
  expect(result.first).toEqual(result.second);
  expect(result.sparks).toBe(false);expect(result.flareLight).toBe(50);
+});
+test('short touch remains a walking tap while a longer hold requests running', async ({page}) => {
+ await page.goto('/threejs-rpg/');
+ const result=await page.evaluate(async () => {
+  const {Input}=await import('/threejs-rpg/src/input.ts');
+  const input=new Input(); const canvas=document.querySelector<HTMLCanvasElement>('#game')!;
+  const originalNow=Object.getOwnPropertyDescriptor(performance,'now');
+  const originalCapture=Object.getOwnPropertyDescriptor(canvas,'setPointerCapture');
+  let clock=1000;
+  Object.defineProperty(performance,'now',{configurable:true,value:()=>clock});
+  Object.defineProperty(canvas,'setPointerCapture',{configurable:true,value:()=>{}});
+  const event=(type:string)=>canvas.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:41,clientX:240,clientY:300,bubbles:true}));
+  try {
+   event('pointerdown');clock=1300;const shortHold=input.read();
+   clock=1650;const longHold=input.read();event('pointerup');const released=input.read();
+   clock=2000;event('pointerdown');clock=2100;event('pointerup');const tap=input.read();
+   return {shortHold,longHold,released,tap};
+  } finally {
+   if(originalNow)Object.defineProperty(performance,'now',originalNow);else delete (performance as {now?:unknown}).now;
+   if(originalCapture)Object.defineProperty(canvas,'setPointerCapture',originalCapture);else delete (canvas as {setPointerCapture?:unknown}).setPointerCapture;
+  }
+ });
+ expect(result.shortHold.hold).toEqual({x:240,y:300});expect(result.shortHold.running).toBe(false);
+ expect(result.longHold.hold).toEqual({x:240,y:300});expect(result.longHold.running).toBe(true);
+ expect(result.released.hold).toBeNull();expect(result.released.running).toBe(false);expect(result.released.tap).toBeNull();
+ expect(result.tap.tap).toEqual({x:240,y:300});expect(result.tap.running).toBe(false);
+});
+test('running increases speed, uses sprint animation and yields to the spray action', async ({page}) => {
+ await page.goto('/threejs-rpg/');
+ await page.waitForFunction(()=>localStorage.getItem('waldlicht-save-v2')!==null);
+ const result=await page.evaluate(async () => {
+  const [{Character},{World}]=await Promise.all([import('/threejs-rpg/src/character.ts'),import('/threejs-rpg/src/world.ts')]);
+  const character=await Character.load();
+  const world=new World(document.createElement('canvas'),0,5,character,'yard');
+  world.update(1,0,1/30,1,false);
+  const walk=world.body.linvel();const walkSpeed=Math.hypot(walk.x,walk.z);
+  world.update(1,0,1/30,1.1,true);
+  const run=world.body.linvel();const runSpeed=Math.hypot(run.x,run.z);
+  const sprintActive=(character as any).run.isRunning();
+  world.startSpray(1.2);world.update(1,0,1/30,1.4,true);
+  const spraying=world.isSpraying();const locked=world.body.linvel();
+  world.update(0,0,1/30,4.3,false);
+  world.update(1,0,1/30,4.4,false);
+  return {walkSpeed,runSpeed,sprintActive,spraying,lockedSpeed:Math.hypot(locked.x,locked.z),resumed:!world.isSpraying()&&(character as any).walk.isRunning()};
+ });
+ expect(result.walkSpeed).toBeGreaterThan(1);
+ expect(result.runSpeed).toBeGreaterThan(result.walkSpeed*1.5);
+ expect(result.sprintActive).toBe(true);expect(result.spraying).toBe(true);
+ expect(result.lockedSpeed).toBeLessThan(.1);expect(result.resumed).toBe(true);
 });

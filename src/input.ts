@@ -31,5 +31,5 @@ export class Input {
  read() { const gp = navigator.getGamepads?.()[0]; const gx=gp?.axes[0] || 0, gy=gp?.axes[1] || 0; const pressed=!!gp?.buttons[0]?.pressed; if (pressed && !this.gamepadAction) this.action=true; this.gamepadAction=pressed;
  const x=(+this.keys.has('KeyD') + +this.keys.has('ArrowRight') - +this.keys.has('KeyA') - +this.keys.has('ArrowLeft')) || (Math.abs(gx)>.2?gx:0);
  const y=(+this.keys.has('KeyS') + +this.keys.has('ArrowDown') - +this.keys.has('KeyW') - +this.keys.has('ArrowUp')) || (Math.abs(gy)>.2?gy:0);
- const action=this.action; this.action=false; const tap=this.tap; this.tap=null; const hold=this.scenePointer && performance.now()-this.scenePointer.started>=220 ? {x:this.scenePointer.x,y:this.scenePointer.y} : null; const sceneStarted=this.sceneStarted; this.sceneStarted=false; return {x,y,action,tap,hold,sceneStarted}; }
+ const action=this.action; this.action=false; const tap=this.tap; this.tap=null; const heldFor=this.scenePointer ? performance.now()-this.scenePointer.started : 0; const hold=this.scenePointer && heldFor>=220 ? {x:this.scenePointer.x,y:this.scenePointer.y} : null; const running=hold !== null && heldFor>=600; const sceneStarted=this.sceneStarted; this.sceneStarted=false; return {x,y,action,tap,hold,running,sceneStarted}; }
 }

@@ -7,10 +7,11 @@ export class Character {
  private readonly mixer: THREE.AnimationMixer;
  private readonly idle: THREE.AnimationAction;
  private readonly walk: THREE.AnimationAction;
+ private readonly run: THREE.AnimationAction;
  private readonly spray: THREE.AnimationAction;
  private readonly heldCan: THREE.Group;
  private readonly nozzle: THREE.Object3D;
- private moving = false;
+ private motion: 'idle' | 'walk' | 'run' = 'idle';
  private spraying = false;
 
  private constructor(model: THREE.Group, clips: THREE.AnimationClip[]) {
@@ -27,8 +28,9 @@ export class Character {
   const base = THREE.AnimationClip.findByName(clips, 'static');
   const idle = THREE.AnimationClip.findByName(clips, 'idle');
   const walk = THREE.AnimationClip.findByName(clips, 'walk');
+  const run = THREE.AnimationClip.findByName(clips, 'sprint');
   const spray = THREE.AnimationClip.findByName(clips, 'holding-right-shoot');
-  if (!base || !idle || !walk || !spray) throw new Error('Amelies Animationen fehlen.');
+  if (!base || !idle || !walk || !run || !spray) throw new Error('Amelies Animationen fehlen.');
   // The idle clip only animates the upper body; include the bind-pose tracks so
   // legs and root blend back smoothly after walking instead of freezing mid-step.
   const complete = (clip: THREE.AnimationClip) => {
@@ -40,6 +42,7 @@ export class Character {
   };
   this.idle = this.mixer.clipAction(complete(idle));
   this.walk = this.mixer.clipAction(complete(walk));
+  this.run = this.mixer.clipAction(complete(run));
   this.spray = this.mixer.clipAction(complete(spray));
   const arm = model.getObjectByName('arm-right');
   if (!arm) throw new Error('Amelies rechter Arm fehlt.');
@@ -73,7 +76,7 @@ export class Character {
   if (this.spraying) return;
   this.spraying = true;
   this.heldCan.visible = true;
-  const previous = this.moving ? this.walk : this.idle;
+  const previous = this.actionFor(this.motion);
   this.spray.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
   previous.crossFadeTo(this.spray, .25, false);
  }
@@ -81,7 +84,7 @@ export class Character {
  stopSpray() {
   if (!this.spraying) return;
   this.spraying = false;
-  this.moving = false;
+  this.motion = 'idle';
   this.idle.reset().setEffectiveWeight(1).play();
   this.spray.crossFadeTo(this.idle, .25, false);
   this.heldCan.visible = false;
@@ -92,13 +95,18 @@ export class Character {
   return this.nozzle.getWorldPosition(target);
  }
 
- update(moving: boolean, dt: number) {
-  if (!this.spraying && moving !== this.moving) {
-   const next = moving ? this.walk : this.idle;
-   const previous = moving ? this.idle : this.walk;
+ private actionFor(motion: 'idle' | 'walk' | 'run') {
+  return motion === 'run' ? this.run : motion === 'walk' ? this.walk : this.idle;
+ }
+
+ update(moving: boolean, dt: number, running = false) {
+  const motion = !moving ? 'idle' : running ? 'run' : 'walk';
+  if (!this.spraying && motion !== this.motion) {
+   const next = this.actionFor(motion);
+   const previous = this.actionFor(this.motion);
    next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
    previous.crossFadeTo(next, .18, false);
-   this.moving = moving;
+   this.motion = motion;
   }
   this.mixer.update(dt);
  }
