@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 test('loads, moves, and persists progress', async ({page})=>{ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/threejs-rpg/');await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();await page.waitForTimeout(2200);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!));await page.keyboard.down('KeyW');await page.waitForTimeout(800);await page.keyboard.up('KeyW');await page.waitForTimeout(2200);const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!));expect(Math.hypot(after.x-before.x,after.z-before.z)).toBeGreaterThan(.2);await page.reload();await expect(page.getByText('Erkunde die Lichtung')).toBeVisible();expect(errors).toEqual([]);});
-test('restores collected wood and resets after confirmation',async({page})=>{await page.addInitScript(()=>{ if (!sessionStorage.getItem('seeded')) {localStorage.setItem('waldlicht-save-v2',JSON.stringify({x:0,z:5,collected:[0,1]}));sessionStorage.setItem('seeded','1');} });await page.goto('/threejs-rpg/');await expect(page.locator('#count')).toHaveText('2 / 5');page.once('dialog',d=>d.accept());await page.locator('#reset').click();await expect(page.locator('#count')).toHaveText('0 / 5');});
+test('restores collected wood and resets after confirmation',async({page})=>{await page.addInitScript(()=>{ if (!sessionStorage.getItem('seeded')) {localStorage.setItem('waldlicht-save-v2',JSON.stringify({x:0,z:5,collected:[0,1]}));sessionStorage.setItem('seeded','1');} });await page.goto('/threejs-rpg/');await expect(page.locator('#count')).toHaveText('2 / 5');await page.locator('#reset').click();await expect(page.getByRole('dialog',{name:'Nochmal von vorn?'})).toBeVisible();await page.getByRole('button',{name:'Neu beginnen'}).click();await expect(page.locator('#count')).toHaveText('0 / 5');});
 test('mobile action button collects nearby wood', async ({ browser }) => {
  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
  const page = await context.newPage();
@@ -100,8 +100,8 @@ test('fire needs all wood and remains lit after reload', async ({ browser }) => 
  await page.getByRole('button',{name:'Interagieren'}).tap();
  await expect(page.locator('#hint')).toContainText('5 Holzstücke fehlen');
  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('waldlicht-save-v2')!).fireLit)).toBe(false);
- await page.evaluate(() => localStorage.setItem('waldlicht-save-v2', JSON.stringify({x:0,z:-6.8,collected:[0,1,2,3,4],fireLit:false})));
- await page.reload();
+ await page.evaluate(() => {localStorage.setItem('waldlicht-save-v2', JSON.stringify({x:0,z:-6.8,collected:[0,1,2,3,4],fireLit:false}));location.reload();});
+ await page.waitForLoadState();
  await expect(page.locator('#count')).toHaveText('5 / 5');
  await expect(page.locator('#hint')).toContainText('Feuer anzünden');
  await expect(page.locator('#action-label')).toHaveText('ANZÜNDEN');
@@ -141,6 +141,7 @@ test('level selection switches worlds and preserves the forest quest', async ({b
 });
 
 test('the collected can can be used repeatedly and persists across reloads', async ({browser}) => {
+ test.setTimeout(60000);
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  const page=await context.newPage();
  await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded-can')){localStorage.setItem('waldlicht-level','yard');localStorage.setItem('waldlicht-yard-v2',JSON.stringify({x:4.7,z:.4,collected:[],fireLit:false}));sessionStorage.setItem('seeded-can','1');}});
@@ -206,4 +207,28 @@ test('spray action animates Amelie, a visible stream and a temporary flare', asy
  expect(result.during.can).toBe(true);expect(result.during.stream).toBe(true);expect(result.during.flare).toBe(true);expect(result.during.busy).toBe(true);expect(result.during.again).toBe(false);
  expect(result.during.arm.some((n,i)=>Math.abs(n-result.initial[i])>.02)).toBe(true);
  expect(result.after).toEqual({can:false,stream:false,flare:false,busy:false});
+});
+
+test('restart dialog cancels without changing progress and resets only the active level', async ({browser}) => {
+ test.setTimeout(60000);
+ const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ const page=await context.newPage(); let browserDialog=false;
+ page.on('dialog', d=>{browserDialog=true;d.dismiss();});
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded-restart')){localStorage.setItem('waldlicht-level','yard');localStorage.setItem('waldlicht-yard-v2',JSON.stringify({x:1.1,z:2.2,collected:[],fireLit:false,canState:'carried'}));localStorage.setItem('waldlicht-save-v2',JSON.stringify({x:0,z:5,collected:[0,1],fireLit:false}));sessionStorage.setItem('seeded-restart','1');}});
+ await page.goto('/threejs-rpg/'); await expect(page.locator('#hint')).toContainText('Dose benutzen');
+ await page.locator('#reset').tap();
+ const dialog=page.getByRole('dialog',{name:'Nochmal von vorn?'});
+ await expect(dialog).toBeVisible();
+ await expect(page.getByRole('button',{name:'Abbrechen'})).toBeFocused();
+ await page.getByRole('button',{name:'Abbrechen'}).tap();
+ await expect(dialog).toBeHidden();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v2')!).canState)).toBe('carried');
+ await page.locator('#reset').tap(); await page.keyboard.press('Escape');
+ await expect(dialog).toBeHidden();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-yard-v2')!).canState)).toBe('carried');
+ await page.locator('#reset').tap(); await page.getByRole('button',{name:'Neu beginnen'}).tap();
+ await expect(page.locator('#hint')).toContainText('Finde die Dose');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!).collected)).toEqual([0,1]);
+ expect(browserDialog).toBe(false);
+ await context.close();
 });

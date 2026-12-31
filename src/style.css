@@ -31,3 +31,16 @@
 .level-buttons button:focus-visible { outline: 2px solid #b68348; outline-offset: 2px; }
 .forest-info[hidden], .yard-info[hidden] { display: none; }
 @media (max-height: 700px) { .intro[open] { max-height: calc(100dvh - 90px); overflow-y: auto; pointer-events: auto; } }
+
+/* An in-game confirmation that remains usable on small screens. */
+#restart-dialog { width: min(390px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 30px; border: 1px solid #fff9e7; border-radius: 12px; background: #f8f6e9; color: #294a3d; box-shadow: 0 20px 70px #102e2db3; text-align: center; }
+#restart-dialog::backdrop { background: #10251fd1; }
+.restart-emblem { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 15px; border-radius: 50%; background: #e6ecda; color: #608565; font-size: 27px; }
+.restart-eyebrow { color: #819e87; font-size: 9px; font-weight: 700; letter-spacing: .18em; }
+#restart-dialog h2 { margin: 10px 0 12px; color: #244a3a; font: 400 30px/1.1 'DM Serif Display',serif; }
+#restart-dialog p { margin: 0 auto; max-width: 290px; color: #788b79; font-size: 13px; line-height: 1.65; }
+.restart-actions { display: flex; gap: 10px; margin-top: 24px; }
+.restart-actions button { flex: 1; min-height: 48px; padding: 10px; border: 1px solid #bdcebc; border-radius: 6px; background: #f8f8ef; color: #3e6450; font: 700 12px 'DM Sans',sans-serif; cursor: pointer; touch-action: manipulation; }
+.restart-actions #restart-confirm { border-color: #426a51; background: #426a51; color: #fffdf0; }
+.restart-actions button:focus-visible { outline: 3px solid #c99f65; outline-offset: 3px; }
+@media (max-width: 400px) { #restart-dialog { padding: 24px 20px; } }
