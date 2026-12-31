@@ -6,7 +6,7 @@ export const woodPositions: [number,number][] = [[-5,-3],[5,-5],[-7,4],[7,4],[0,
 export const firePosition = {x:0, z:-6.8};
 const mat=(color:number)=>new THREE.MeshStandardMaterial({color,roughness:1});
 export class World {
- scene=new THREE.Scene(); camera=new THREE.OrthographicCamera(-10,10,10,-10,.1,100); renderer: THREE.WebGLRenderer; physics: RAPIER.World; player: THREE.Group; body: RAPIER.RigidBody; wood: THREE.Group[]=[]; character: Character; fire: THREE.Group; fireLight: THREE.PointLight; can?: THREE.Group; marker?: THREE.Mesh; burst?: THREE.Group; sparks?: THREE.Group; spray?: THREE.Group; private sprayStart=-Infinity; private sprayActive=false; private nozzlePosition=new THREE.Vector3(); private readonly sprayTarget=new THREE.Vector3(barrelPosition.x,1.35,barrelPosition.z);
+ scene=new THREE.Scene(); camera=new THREE.OrthographicCamera(-10,10,10,-10,.1,100); renderer: THREE.WebGLRenderer; physics: RAPIER.World; player: THREE.Group; body: RAPIER.RigidBody; wood: THREE.Group[]=[]; character: Character; fire: THREE.Group; fireLight: THREE.PointLight; can?: THREE.Group; marker?: THREE.Mesh; burst?: THREE.Group; sparks?: THREE.Group; spray?: THREE.Group; private sprayStart=-Infinity; private sprayActive=false; private nozzlePosition=new THREE.Vector3(); private readonly sprayTarget=new THREE.Vector3(barrelPosition.x,1.35,barrelPosition.z); private readonly reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  constructor(canvas: HTMLCanvasElement, x:number,z:number, character: Character, level: 'forest'|'yard' = 'forest') {
  this.character = character;
  this.scene.background=new THREE.Color(0x263e40); this.scene.fog=new THREE.Fog(0x263e40,23,48);
@@ -49,7 +49,7 @@ export class World {
  screenToWorld(x:number,y:number) { const ray=new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1),this.camera); const point=new THREE.Vector3(); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),point); }
  resize(){ const w=window.innerWidth,h=window.innerHeight, aspect=w/h, size=aspect<.8?12:9; this.camera.left=-size*aspect;this.camera.right=size*aspect;this.camera.top=size;this.camera.bottom=-size;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h); }
  update(dx:number,dy:number,dt:number,time:number){const length=Math.hypot(dx,dy); if(length>1){dx/=length;dy/=length;} // screen axes projected into the isometric world
- if(this.sprayActive){dx=0;dy=0;} const vx=(dx+dy)*3.2/Math.SQRT2,vz=(dy-dx)*3.2/Math.SQRT2;const v=this.body.linvel();this.body.setLinvel({x:vx,y:v.y,z:vz},true);this.physics.timestep=Math.min(dt,1/30);this.physics.step();const p=this.body.translation(); if(Math.abs(p.x)>13||Math.abs(p.z)>13||p.y < -5){this.body.setTranslation({x:Math.max(-12.5,Math.min(12.5,p.x)),y:.7,z:Math.max(-12.5,Math.min(12.5,p.z))},true);} this.player.position.set(p.x,p.y-.6,p.z); if(!this.sprayActive && length>.1)this.player.rotation.y=Math.atan2(vx,vz); this.character.update(Math.hypot(this.body.linvel().x,this.body.linvel().z)>.1,dt); this.camera.position.set(p.x+12,14,p.z+12);this.camera.lookAt(p.x,0,p.z);if(this.fire.visible){this.fire.children.forEach((f,i)=>{f.scale.y=1+.14*Math.sin(time*9+i*2);f.rotation.z=.12*Math.sin(time*5+i);});this.fireLight.intensity=40+5*Math.sin(time*11)+3*Math.sin(time*17);}if(this.marker){this.marker.position.y=1.03+Math.sin(time*3)*.08;this.marker.rotation.y=time*2;} if(this.spray && this.burst){
+ if(this.sprayActive){dx=0;dy=0;} const vx=(dx+dy)*3.2/Math.SQRT2,vz=(dy-dx)*3.2/Math.SQRT2;const v=this.body.linvel();this.body.setLinvel({x:vx,y:v.y,z:vz},true);this.physics.timestep=Math.min(dt,1/30);this.physics.step();const p=this.body.translation(); if(Math.abs(p.x)>13||Math.abs(p.z)>13||p.y < -5){this.body.setTranslation({x:Math.max(-12.5,Math.min(12.5,p.x)),y:.7,z:Math.max(-12.5,Math.min(12.5,p.z))},true);} this.player.position.set(p.x,p.y-.6,p.z); if(!this.sprayActive && length>.1)this.player.rotation.y=Math.atan2(vx,vz); this.character.update(Math.hypot(this.body.linvel().x,this.body.linvel().z)>.1,dt); this.camera.position.set(p.x+12,14,p.z+12);this.camera.lookAt(p.x,0,p.z);if(this.fire.visible){this.fire.children.forEach((f,i)=>{f.scale.y=this.reducedMotion.matches?1:1+.14*Math.sin(time*9+i*2);f.rotation.z=this.reducedMotion.matches?0:.12*Math.sin(time*5+i);});this.fireLight.intensity=this.reducedMotion.matches?40:40+5*Math.sin(time*11)+3*Math.sin(time*17);}if(this.marker){this.marker.position.y=this.reducedMotion.matches?1.03:1.03+Math.sin(time*3)*.08;this.marker.rotation.y=this.reducedMotion.matches?0:time*2;} if(this.spray && this.burst){
   const elapsed=time-this.sprayStart;
   if(this.sprayActive && elapsed>=3){this.sprayActive=false;this.character.stopSpray();}
   const spraying=this.sprayActive && elapsed>=.32 && elapsed<2.5;
@@ -69,9 +69,10 @@ export class World {
   }
   if(this.burst.visible){
    const fade=Math.min(1,(elapsed-.5)*5,(2.8-elapsed)*3);
-   const flicker=1+.1*Math.sin(time*17)+.05*Math.sin(time*29);
+   const flicker=this.reducedMotion.matches?1:1+.1*Math.sin(time*17)+.05*Math.sin(time*29);
    this.burst.scale.set(.9+fade*.45, .35+fade*1.35*flicker, .9+fade*.45);
-   this.fireLight.intensity=55+80*fade*flicker;
+   this.fireLight.intensity=this.reducedMotion.matches?50:55+80*fade*flicker;
+   if(this.sparks)this.sparks.visible=!this.reducedMotion.matches;
    this.sparks?.children.forEach((spark,i)=>{
     const t=(elapsed*.8+i/12)%1, angle=i*2.4;
     spark.position.set(Math.cos(angle)*(.15+t*.6),1.2+t*2.4,Math.sin(angle)*(.15+t*.6));

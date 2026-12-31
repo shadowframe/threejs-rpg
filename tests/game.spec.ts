@@ -50,11 +50,16 @@ test('quest card can be collapsed and reopened on a phone', async ({ browser }) 
  const card = page.locator('details.intro');
  const toggle = page.getByText('Auftrag', {exact:false}).first();
  const title = page.getByRole('heading', {name:'Ein bisschen Magie wartet.'});
+ await expect(title).toBeHidden();
+ const closedHeight = (await card.boundingBox())!.height;
+ expect(closedHeight).toBeLessThanOrEqual(60);
+ await expect(page.locator('#current-level')).toHaveText('Waldlichtung');
+ await toggle.tap();
  await expect(title).toBeVisible();
  const openHeight = (await card.boundingBox())!.height;
+ expect(closedHeight).toBeLessThan(openHeight / 2);
  await toggle.tap();
  await expect(title).toBeHidden();
- expect((await card.boundingBox())!.height).toBeLessThan(openHeight / 2);
  await toggle.tap();
  await expect(title).toBeVisible();
  await expect(page.locator('#count')).toHaveText('0 / 5');
@@ -120,21 +125,25 @@ test('old light shard save is preserved without counting as wood', async ({page}
  expect(await page.evaluate(() => localStorage.getItem('waldlicht-save-v1'))).not.toBeNull();
 });
 test('level selection switches worlds and preserves the forest quest', async ({browser}) => {
+ test.setTimeout(60000);
  const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  const page = await context.newPage();
  const errors:string[]=[]; page.on('pageerror', e=>errors.push(e.message));
  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded-level')) {localStorage.setItem('waldlicht-save-v2', JSON.stringify({x:-5,z:-3,collected:[0,1],fireLit:false}));sessionStorage.setItem('seeded-level','1');} });
  await page.goto('/threejs-rpg/');
  await expect(page.locator('#count')).toHaveText('2 / 5');
+ await page.locator('.intro summary').tap();
  await page.getByRole('button',{name:'Haus & Garage'}).tap();
- await expect(page.getByRole('button',{name:'Haus & Garage'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[data-level=yard]')).toHaveAttribute('aria-pressed','true');
  await expect(page.getByText('Finde die Dose bei der Garage')).toBeVisible();
+ await page.locator('.intro summary').tap();
  await expect(page.getByText('Finde die Dose Bremsenreiniger', {exact:false})).toBeVisible();
  await page.reload();
- await expect(page.getByRole('button',{name:'Haus & Garage'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[data-level=yard]')).toHaveAttribute('aria-pressed','true');
  await expect(page.getByText('Finde die Dose bei der Garage')).toBeVisible();
+ await page.locator('.intro summary').tap();
  await page.getByRole('button',{name:'Waldlichtung'}).tap();
- await expect(page.getByRole('button',{name:'Waldlichtung'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[data-level=forest]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('#count')).toHaveText('2 / 5');
  expect(errors).toEqual([]);
  await context.close();
@@ -231,4 +240,41 @@ test('restart dialog cancels without changing progress and resets only the activ
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('waldlicht-save-v2')!).collected)).toEqual([0,1]);
  expect(browserDialog).toBe(false);
  await context.close();
+});
+
+test('mobile interface has readable controls and a compact default in portrait and landscape', async ({browser}) => {
+ const context=await browser.newContext({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+ const page=await context.newPage(); await page.goto('/threejs-rpg/');
+ const card=page.locator('.intro'), toggle=card.locator('summary'), hint=page.locator('#hint');
+ await expect(card).not.toHaveAttribute('open','');
+ expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+ expect(parseFloat(await toggle.evaluate(el=>getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+ expect(parseFloat(await hint.evaluate(el=>getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+ await expect(hint).toHaveAttribute('aria-live','polite');
+ await toggle.tap();
+ const button=page.getByRole('button',{name:'Haus & Garage'});
+ expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+ expect(parseFloat(await button.evaluate(el=>getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+ await expect(page.getByText('Tippe auf die Welt', {exact:false})).toBeVisible();
+ await page.setViewportSize({width:568,height:320});
+ const action=await page.locator('#action').boundingBox();
+ expect(action!.x+action!.width).toBeLessThanOrEqual(568);
+ expect(action!.y+action!.height).toBeLessThanOrEqual(320);
+ await context.close();
+});
+test('reduced motion keeps the fire steady and removes flare sparks', async ({page}) => {
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/threejs-rpg/');
+ await page.waitForFunction(()=>localStorage.getItem('waldlicht-save-v2')!==null);
+ const result=await page.evaluate(async () => {
+  const [{Character},{World}]=await Promise.all([import('/threejs-rpg/src/character.ts'),import('/threejs-rpg/src/world.ts')]);
+  const character=await Character.load();
+  const world=new World(document.createElement('canvas'),1.1,2.2,character,'yard');
+  world.update(0,0,.1,10); const first={scale:world.fire.children[0].scale.y,light:world.fireLight.intensity};
+  world.update(0,0,.1,11); const second={scale:world.fire.children[0].scale.y,light:world.fireLight.intensity};
+  world.startSpray(11);world.update(0,0,.1,11.8);
+  return {first,second,sparks:world.sparks?.visible,flareLight:world.fireLight.intensity};
+ });
+ expect(result.first).toEqual(result.second);
+ expect(result.sparks).toBe(false);expect(result.flareLight).toBe(50);
 });

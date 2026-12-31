@@ -18,8 +18,8 @@
 /* The summary stays interactive while taps outside it reach the game. */
 .intro summary { pointer-events: auto; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #527a5d; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; list-style: none; touch-action: manipulation; }
 .intro summary::-webkit-details-marker { display: none; }
-.intro summary span { font-size: 18px; transition: transform .2s; }
-.intro[open] summary span { transform: rotate(180deg); }
+.intro summary .summary-arrow { font-size: 18px; transition: transform .2s; }
+.intro[open] summary .summary-arrow { transform: rotate(180deg); }
 .intro summary:focus-visible { outline: 2px solid #527a5d; outline-offset: 3px; border-radius: 2px; }
 .intro:not([open]) { width: auto; min-width: 150px; padding-top: 0; padding-bottom: 0; }
 .intro-content { pointer-events: none; }
@@ -44,3 +44,45 @@
 .restart-actions #restart-confirm { border-color: #426a51; background: #426a51; color: #fffdf0; }
 .restart-actions button:focus-visible { outline: 3px solid #c99f65; outline-offset: 3px; }
 @media (max-width: 400px) { #restart-dialog { padding: 24px 20px; } }
+
+/* Mobile-first readable controls, with a compact panel until the player opens it. */
+.intro summary .summary-label { white-space: nowrap; }
+.intro summary .summary-meta { margin-left: auto; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #355747; }
+@media (max-width: 700px), (pointer: coarse) {
+ header { height: calc(68px + env(safe-area-inset-top)); padding: calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); align-items: center; }
+ .brand { gap: 7px; }
+ .brand strong { font-size: 1rem; letter-spacing: .12em; }
+ .brand small { display: none; }
+ header button { min-height: 48px; padding: 10px 15px; background: #f8f6e9; color: #264b37; font-size: .875rem; }
+ .intro { top: calc(72px + env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); width: min(330px, calc(100vw - 24px)); padding: 12px 16px 18px; border-radius: 9px; background: #f8f6e9; }
+ .intro:not([open]) { width: auto; max-width: calc(100vw - 24px); min-width: 210px; padding: 0 14px; }
+ .intro[open] { max-height: min(70dvh, calc(100dvh - 150px - env(safe-area-inset-top))); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
+ .intro summary { min-height: 48px; font-size: .9375rem; letter-spacing: .05em; color: #244b38; }
+ .intro summary .summary-meta { font-size: .8125rem; }
+ .intro[open] summary { position: sticky; top: -12px; z-index: 1; background: #f8f6e9; }
+ .intro h1 { font-size: 31px; line-height: 1.08; margin: 14px 0; }
+ .intro p { display: block; color: #344f3d; font-size: 1rem; line-height: 1.5; }
+ .eyebrow,.quest-label { display: flex; color: #3d624b; font-size: .8125rem; letter-spacing: .08em; }
+ .quest-label span { color: #4a6852; }
+ .level-buttons button { min-height: 48px; padding: 9px; font-size: .9375rem; color: #294d39; }
+ .level-buttons button[aria-pressed="true"] { color: #fff; background: #355f46; }
+ .quest strong,.quest small,.quest b { font-size: .875rem; color: #345441; }
+ .quest small { line-height: 1.4; }
+ .hint { left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 24px); white-space: normal; text-align: center; font-size: .9375rem; line-height: 1.35; color: #fff; background: #183e30f2; }
+ .action-wrap { font-size: .8125rem; letter-spacing: .06em; color: #fff; }
+ .mobile-controls { bottom: max(12px, env(safe-area-inset-bottom)); }
+ .mobile-controls #action { width: 68px; height: 68px; background: #183e30f2; border: 2px solid #fff; }
+ #restart-dialog p { font-size: 1rem; color: #344f3d; }
+ .restart-eyebrow { font-size: .75rem; color: #3d624b; }
+ .restart-actions button { min-height: 48px; font-size: .9375rem; }
+}
+@media (max-height: 550px) and (pointer: coarse), (max-height: 550px) and (max-width: 700px) {
+ .intro[open] { max-height: calc(100dvh - 85px - env(safe-area-inset-top)); }
+ .intro h1 { font-size: 25px; }
+ .hint { left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); transform: none; max-width: calc(100vw - 115px); font-size: .875rem; }
+ .mobile-controls #action { width: 58px; height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+.touch-help { display: none; }
+@media (max-width: 700px), (pointer: coarse) { .intro .touch-help { display: block; margin: 0 0 18px; padding: 11px 12px; border-radius: 6px; background: #e4ecdd; color: #294d39; font-size: .9375rem; line-height: 1.45; } }
